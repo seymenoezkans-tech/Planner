@@ -1,14 +1,21 @@
 import Foundation
+import Security
 import SwiftData
 import SwiftUI
 
 /// Data store shared between the app and the widget (App Group container).
 enum SharedStore {
-    /// Must match the App Group in both .entitlements files ($(TeamIdentifierPrefix)de.seymen.Planner).
-    static let appGroup = "TEAMID.de.seymen.Planner"
+    /// Read from our own signed entitlements ($(TeamIdentifierPrefix)de.seymen.Planner),
+    /// so the Team ID never has to be hard-coded.
+    static let appGroup: String? = {
+        guard let task = SecTaskCreateFromSelf(nil),
+              let value = SecTaskCopyValueForEntitlement(task, "com.apple.security.application-groups" as CFString, nil),
+              let groups = value as? [String] else { return nil }
+        return groups.first
+    }()
 
     static var storeURL: URL {
-        let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+        let base = appGroup.flatMap { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }
             ?? URL.applicationSupportDirectory
         return base.appending(path: "Planner.store")
     }
