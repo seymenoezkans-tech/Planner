@@ -28,6 +28,9 @@ struct ContentView: View {
             }
         }
         .task { ensureUniqueIDs() }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { AppearanceMenu() }
+        }
     }
 }
 

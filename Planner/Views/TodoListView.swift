@@ -13,6 +13,7 @@ struct TodoListView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \TodoItem.createdAt) private var items: [TodoItem]
     @State private var newTitle = ""
+    @State private var newDate: Date? = nil
     @State private var showDone = false
     @FocusState private var addFocused: Bool
 
@@ -65,7 +66,7 @@ struct TodoListView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 header
-                QuickAddField(text: $newTitle, focused: $addFocused, onSubmit: add)
+                QuickAddField(text: $newTitle, date: $newDate, focused: $addFocused, onSubmit: add)
 
                 if groups.isEmpty {
                     emptyState
@@ -104,6 +105,8 @@ struct TodoListView: View {
         }
         .navigationTitle("")
         .animation(.snappy, value: visible.map(\.id))
+        .onAppear { newDate = section.defaultDueDate }
+        .onChange(of: section) { newDate = section.defaultDueDate }
     }
 
     private var header: some View {
@@ -144,7 +147,7 @@ struct TodoListView: View {
     private func add() {
         let title = newTitle.trimmingCharacters(in: .whitespaces)
         guard !title.isEmpty else { return }
-        context.insert(TodoItem(title: title, dueDate: section.defaultDueDate))
+        context.insert(TodoItem(title: title, dueDate: newDate))
         newTitle = ""
         addFocused = true
     }
@@ -152,8 +155,10 @@ struct TodoListView: View {
 
 struct QuickAddField: View {
     @Binding var text: String
+    @Binding var date: Date?
     var focused: FocusState<Bool>.Binding
     let onSubmit: () -> Void
+    @State private var pickingDate = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -165,9 +170,71 @@ struct QuickAddField: View {
                 .font(.body)
                 .focused(focused)
                 .onSubmit(onSubmit)
+
+            Button { pickingDate = true } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "calendar")
+                    Text(date.map(Self.label) ?? "Kein Datum")
+                }
+                .font(.callout)
+                .foregroundStyle(date == nil ? Color.secondary : Theme.accent)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(date == nil ? Color.primary.opacity(0.06) : Theme.accent.opacity(0.14)))
+            }
+            .buttonStyle(.plain)
+            .help("Datum für die neue Aufgabe")
+            .popover(isPresented: $pickingDate, arrowEdge: .bottom) {
+                DateChooser(date: $date) { pickingDate = false }
+            }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.vertical, 10)
         .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    static func label(_ d: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(d) { return "Heute" }
+        if cal.isDateInTomorrow(d) { return "Morgen" }
+        return d.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+    }
+}
+
+/// Graphical date picker with quick choices.
+struct DateChooser: View {
+    @Binding var date: Date?
+    let done: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                quick("Heute", 0)
+                quick("Morgen", 1)
+                quick("In 1 Woche", 7)
+                Button("Kein Datum") { date = nil; done() }
+                    .buttonStyle(.bordered).controlSize(.small)
+            }
+            DatePicker("", selection: Binding(
+                get: { date ?? .now },
+                set: { date = Calendar.current.startOfDay(for: $0) }
+            ), displayedComponents: .date)
+            .datePickerStyle(.graphical)
+            .labelsHidden()
+            HStack {
+                Spacer()
+                Button("Fertig", action: done).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(16)
+    }
+
+    private func quick(_ title: String, _ days: Int) -> some View {
+        Button(title) {
+            let today = Calendar.current.startOfDay(for: .now)
+            date = Calendar.current.date(byAdding: .day, value: days, to: today)
+            done()
+        }
+        .buttonStyle(.bordered).controlSize(.small)
     }
 }

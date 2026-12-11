@@ -6,6 +6,7 @@ struct MonthGridView: View {
     @Query(sort: \TodoItem.createdAt) private var items: [TodoItem]
     @State private var offset = 0
     @State private var newTitle = ""
+    @State private var newDate: Date? = Calendar.current.startOfDay(for: .now)
     @FocusState private var addFocused: Bool
 
     private var cal: Calendar { .current }
@@ -53,7 +54,7 @@ struct MonthGridView: View {
                     PeriodNavigator(offset: $offset)
                 }
 
-                QuickAddField(text: $newTitle, focused: $addFocused, onSubmit: add)
+                QuickAddField(text: $newTitle, date: $newDate, focused: $addFocused, onSubmit: add)
 
                 VStack(spacing: 6) {
                     HStack(spacing: 6) {
@@ -77,13 +78,13 @@ struct MonthGridView: View {
         }
         .background(Color(nsColor: .textBackgroundColor))
         .navigationTitle("")
+        .onChange(of: offset) { newDate = offset == 0 ? cal.startOfDay(for: .now) : monthStart }
     }
 
     private func add() {
         let title = newTitle.trimmingCharacters(in: .whitespaces)
         guard !title.isEmpty else { return }
-        let day = offset == 0 ? cal.startOfDay(for: .now) : monthStart
-        context.insert(TodoItem(title: title, dueDate: day))
+        context.insert(TodoItem(title: title, dueDate: newDate))
         newTitle = ""
         addFocused = true
     }
