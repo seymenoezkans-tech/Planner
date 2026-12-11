@@ -65,14 +65,19 @@ struct WeekBoardView: View {
                 .padding(.horizontal, 32)
             }
 
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 10) {
-                    ForEach(days, id: \.self) { day in
-                        DayColumn(day: day, items: tasks(on: day))
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 10) {
+                        ForEach(days, id: \.self) { day in
+                            DayColumn(day: day, items: tasks(on: day))
+                                .id(day)
+                        }
                     }
+                    .padding(.horizontal, 32)
+                    .padding(.bottom, 24)
                 }
-                .padding(.horizontal, 32)
-                .padding(.bottom, 24)
+                .onAppear { scrollToToday(proxy, animated: false) }
+                .onChange(of: offset) { scrollToToday(proxy, animated: true) }
             }
         }
         .padding(.top, 32)
@@ -80,6 +85,18 @@ struct WeekBoardView: View {
         .background(Color(nsColor: .textBackgroundColor))
         .navigationTitle("")
         .onChange(of: offset) { newDate = offset == 0 ? cal.startOfDay(for: .now) : weekStart }
+    }
+
+    /// Scrolls so today's column is visible; in other weeks back to Monday.
+    private func scrollToToday(_ proxy: ScrollViewProxy, animated: Bool) {
+        let target = days.first { cal.isDateInToday($0) } ?? days.first
+        guard let target else { return }
+        // Wait one runloop so the columns are laid out before scrolling.
+        DispatchQueue.main.async {
+            withAnimation(animated ? .snappy : nil) {
+                proxy.scrollTo(target, anchor: .leading)
+            }
+        }
     }
 
     private var weekRange: String {
