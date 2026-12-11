@@ -10,6 +10,6 @@ struct PlannerApp: App {
                 .tint(Theme.accent)
         }
         .windowToolbarStyle(.unifiedCompact(showsTitle: false))
-        .modelContainer(for: TodoItem.self)
+        .modelContainer(SharedStore.container)
     }
 }

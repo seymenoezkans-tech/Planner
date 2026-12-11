@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import WidgetKit
 
 struct ContentView: View {
     @State private var section: PlannerSection = .today
@@ -28,6 +29,9 @@ struct ContentView: View {
             }
         }
         .task { ensureUniqueIDs() }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) { AppearanceMenu() }
         }

@@ -3,13 +3,7 @@ import SwiftUI
 enum Theme {
     static let accent = Color.indigo
 
-    static func color(for priority: Priority) -> Color {
-        switch priority {
-        case .high: Color(red: 0.93, green: 0.36, blue: 0.36)
-        case .medium: Color(red: 0.96, green: 0.62, blue: 0.24)
-        case .low: Color(red: 0.45, green: 0.60, blue: 0.90)
-        }
-    }
+    static func color(for priority: Priority) -> Color { priority.color }
 }
 
 extension PlannerSection {
