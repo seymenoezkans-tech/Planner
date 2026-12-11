@@ -6,33 +6,24 @@ struct TodoRow: View {
     var showDate: Bool = false
     @Environment(\.modelContext) private var context
     @State private var hovering = false
-
-    private var priorityColor: Color { Theme.color(for: item.priority) }
+    @State private var editing = false
 
     var body: some View {
         HStack(spacing: 12) {
-            Button {
-                withAnimation(.snappy) { item.isDone.toggle() }
-            } label: {
-                ZStack {
-                    Circle()
-                        .strokeBorder(priorityColor, lineWidth: 1.6)
-                        .background(Circle().fill(item.isDone ? priorityColor : .clear))
-                    if item.isDone {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.white)
-                    }
-                }
-                .frame(width: 18, height: 18)
-                .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
+            CheckCircle(item: item)
 
-            Text(item.title)
-                .strikethrough(item.isDone, color: .secondary)
-                .foregroundStyle(item.isDone ? .secondary : .primary)
-                .lineLimit(2)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
+                    .strikethrough(item.isDone, color: .secondary)
+                    .foregroundStyle(item.isDone ? .secondary : .primary)
+                    .lineLimit(2)
+                if !item.notes.isEmpty {
+                    Text(item.notes)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
 
             Spacer(minLength: 8)
 
@@ -45,23 +36,9 @@ struct TodoRow: View {
                     .background(Theme.color(for: .high).opacity(0.12), in: Capsule())
             }
 
-            Menu {
-                Picker("Priorität", selection: $item.priority) {
-                    ForEach(Priority.allCases.reversed()) { p in
-                        Label(p.label, systemImage: "flag.fill").tag(p)
-                    }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                Image(systemName: "flag.fill")
-                    .font(.system(size: 11))
-                    .foregroundStyle(priorityColor)
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .opacity(hovering || item.priority == .high ? 1 : 0)
-            .help("Priorität")
+            Image(systemName: "ellipsis.circle")
+                .foregroundStyle(.secondary)
+                .opacity(hovering ? 1 : 0)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 9)
@@ -71,26 +48,69 @@ struct TodoRow: View {
         )
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
-        .contextMenu {
-            Menu("Priorität") {
-                ForEach(Priority.allCases.reversed()) { p in
-                    Button(p.label) { item.priority = p }
-                }
-            }
-            Menu("Verschieben auf") {
-                Button("Heute") { move(days: 0) }
-                Button("Morgen") { move(days: 1) }
-                Button("Nächste Woche") { move(days: 7) }
-                Divider()
-                Button("Kein Datum") { item.dueDate = nil }
-            }
-            Divider()
-            Button("Löschen", role: .destructive) { context.delete(item) }
+        .onTapGesture { editing = true }
+        .popover(isPresented: $editing, arrowEdge: .trailing) { TaskEditor(item: item) }
+        .draggable(item.uuid.uuidString) {
+            TaskChip(item: item).frame(width: 200)
         }
+        .contextMenu { TaskContextMenu(item: item) }
+    }
+}
+
+struct TaskContextMenu: View {
+    let item: TodoItem
+    @Environment(\.modelContext) private var context
+
+    var body: some View {
+        Menu("Priorität") {
+            ForEach(Priority.allCases.reversed()) { p in
+                Button(p.label) { item.priority = p }
+            }
+        }
+        Menu("Verschieben auf") {
+            Button("Heute") { move(days: 0) }
+            Button("Morgen") { move(days: 1) }
+            Button("Nächste Woche") { move(days: 7) }
+            Divider()
+            Button("Kein Datum") { item.dueDate = nil }
+        }
+        Divider()
+        Button("Löschen", role: .destructive) { context.delete(item) }
     }
 
     private func move(days: Int) {
         let today = Calendar.current.startOfDay(for: .now)
         item.dueDate = Calendar.current.date(byAdding: .day, value: days, to: today)
+    }
+}
+
+/// Compact card used in week and month views.
+struct TaskChip: View {
+    @Bindable var item: TodoItem
+    var compact = false
+    @State private var editing = false
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: compact ? 5 : 8) {
+            CheckCircle(item: item, size: compact ? 11 : 14)
+            Text(item.title)
+                .font(compact ? .caption : .callout)
+                .strikethrough(item.isDone, color: .secondary)
+                .foregroundStyle(item.isDone ? .secondary : .primary)
+                .lineLimit(compact ? 1 : 3)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, compact ? 6 : 10)
+        .padding(.vertical, compact ? 3 : 8)
+        .background(
+            RoundedRectangle(cornerRadius: compact ? 5 : 8, style: .continuous)
+                .fill(Color.primary.opacity(hovering ? 0.09 : 0.05))
+        )
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .onTapGesture { editing = true }
+        .popover(isPresented: $editing, arrowEdge: .trailing) { TaskEditor(item: item) }
+        .contextMenu { TaskContextMenu(item: item) }
     }
 }

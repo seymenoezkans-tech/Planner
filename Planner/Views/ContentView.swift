@@ -4,6 +4,7 @@ import SwiftData
 struct ContentView: View {
     @State private var section: PlannerSection = .today
     @Query private var items: [TodoItem]
+    @Environment(\.modelContext) private var context
 
     var body: some View {
         NavigationSplitView {
@@ -12,12 +13,31 @@ struct ContentView: View {
                     SidebarRow(section: item,
                                count: items.filter { !$0.isDone && item.contains($0) }.count)
                         .tag(item)
+                        .dropDestination(for: String.self) { ids, _ in
+                            ids.map { moveTask($0, to: item.defaultDueDate, in: context) }.contains(true)
+                        }
                 }
             }
             .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(min: 190, ideal: 210)
         } detail: {
-            TodoListView(section: section)
+            switch section {
+            case .week: WeekBoardView()
+            case .month: MonthGridView()
+            default: TodoListView(section: section)
+            }
+        }
+        .task { ensureUniqueIDs() }
+    }
+}
+
+extension ContentView {
+    /// Items created before `uuid` existed may share the migrated default value.
+    func ensureUniqueIDs() {
+        var seen = Set<UUID>()
+        for item in items {
+            if seen.contains(item.uuid) { item.uuid = UUID() }
+            seen.insert(item.uuid)
         }
     }
 }

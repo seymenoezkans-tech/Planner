@@ -15,6 +15,8 @@ enum Priority: Int, Codable, CaseIterable, Identifiable {
 
 @Model
 final class TodoItem {
+    /// Stable id used for drag & drop.
+    var uuid: UUID = UUID()
     var title: String
     var notes: String
     var dueDate: Date?
@@ -28,6 +30,7 @@ final class TodoItem {
     }
 
     init(title: String, notes: String = "", dueDate: Date? = nil, priority: Priority = .medium) {
+        self.uuid = UUID()
         self.title = title
         self.notes = notes
         self.dueDate = dueDate
