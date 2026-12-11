@@ -16,6 +16,7 @@ struct TodoListView: View {
     @State private var newDate: Date? = nil
     @State private var showDone = false
     @FocusState private var addFocused: Bool
+    @State private var calendars = CalendarStore.shared
 
     private var visible: [TodoItem] {
         items.filter { section.contains($0) && (showDone || !$0.isDone) }
@@ -67,6 +68,21 @@ struct TodoListView: View {
             VStack(alignment: .leading, spacing: 28) {
                 header
                 QuickAddField(text: $newTitle, date: $newDate, focused: $addFocused, onSubmit: add)
+
+                if section == .today {
+                    CalendarConnectBanner()
+                    let events = calendars.events(on: .now)
+                    if !events.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("TERMINE")
+                                .font(.caption.weight(.semibold))
+                                .tracking(0.8)
+                                .foregroundStyle(.secondary)
+                                .padding(.leading, 4)
+                            ForEach(events, id: \.listID) { EventRow(event: $0) }
+                        }
+                    }
+                }
 
                 if groups.isEmpty {
                     emptyState

@@ -6,6 +6,8 @@ struct TaskEditor: View {
     @Bindable var item: TodoItem
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @State private var calendars = CalendarStore.shared
+    @State private var addedToCalendar = false
 
     private var hasDate: Binding<Bool> {
         Binding(
@@ -71,6 +73,13 @@ struct TaskEditor: View {
                 .buttonStyle(.borderless)
                 .foregroundStyle(Theme.color(for: .high))
                 Spacer()
+                if calendars.access == .granted {
+                    Button(addedToCalendar ? "Im Kalender ✓" : "In Kalender eintragen") {
+                        addedToCalendar = calendars.addEvent(for: item)
+                    }
+                    .disabled(addedToCalendar)
+                    .help("Als ganztägigen Termin in deinen Standardkalender eintragen")
+                }
                 Button("Fertig") { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }

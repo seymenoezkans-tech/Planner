@@ -56,6 +56,8 @@ struct MonthGridView: View {
 
                 QuickAddField(text: $newTitle, date: $newDate, focused: $addFocused, onSubmit: add)
 
+                CalendarConnectBanner()
+
                 VStack(spacing: 6) {
                     HStack(spacing: 6) {
                         ForEach(weekdaySymbols, id: \.self) { s in
@@ -97,6 +99,7 @@ struct MonthCell: View {
     @Environment(\.modelContext) private var context
     @State private var targeted = false
     @State private var showAll = false
+    @State private var calendars = CalendarStore.shared
 
     private let maxVisible = 3
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
@@ -111,12 +114,17 @@ struct MonthCell: View {
                     .frame(width: 20, height: 20)
                     .background(Circle().fill(isToday ? Theme.accent : .clear))
             }
-            ForEach(items.prefix(maxVisible)) { item in
+            let events = calendars.events(on: day)
+            let eventSlots = min(events.count, 2)
+            let taskSlots = max(maxVisible - eventSlots, 1)
+            ForEach(events.prefix(eventSlots), id: \.listID) { EventChip(event: $0, compact: true) }
+            ForEach(items.prefix(taskSlots)) { item in
                 TaskChip(item: item, compact: true)
                     .draggable(item.uuid.uuidString) { TaskChip(item: item, compact: true).frame(width: 120) }
             }
-            if items.count > maxVisible {
-                Button("+\(items.count - maxVisible) weitere") { showAll = true }
+            let hidden = (events.count - eventSlots) + max(items.count - taskSlots, 0)
+            if hidden > 0 {
+                Button("+\(hidden) weitere") { showAll = true }
                     .buttonStyle(.plain)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -124,6 +132,7 @@ struct MonthCell: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                                 .font(.headline)
+                            ForEach(events, id: \.listID) { EventChip(event: $0) }
                             ForEach(items) { TaskChip(item: $0) }
                         }
                         .padding(14)

@@ -44,6 +44,9 @@ struct WeekBoardView: View {
             QuickAddField(text: $newTitle, date: $newDate, focused: $addFocused, onSubmit: add)
                 .padding(.horizontal, 32)
 
+            CalendarConnectBanner()
+                .padding(.horizontal, 32)
+
             if offset == 0 && !overdue.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("ÜBERFÄLLIG – ziehe Aufgaben auf einen Tag")
@@ -99,6 +102,7 @@ struct DayColumn: View {
     @Environment(\.modelContext) private var context
     @State private var targeted = false
     @State private var adding = false
+    @State private var calendars = CalendarStore.shared
     @State private var newTitle = ""
     @FocusState private var fieldFocused: Bool
 
@@ -124,6 +128,8 @@ struct DayColumn: View {
                 .foregroundStyle(.secondary)
             }
             .padding(.bottom, 4)
+
+            ForEach(calendars.events(on: day), id: \.listID) { EventChip(event: $0) }
 
             ForEach(items) { item in
                 TaskChip(item: item)
