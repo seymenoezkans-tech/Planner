@@ -6,8 +6,10 @@ struct PlannerApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .frame(minWidth: 800, minHeight: 500)
+                .frame(minWidth: 860, minHeight: 560)
+                .tint(Theme.accent)
         }
+        .windowToolbarStyle(.unifiedCompact(showsTitle: false))
         .modelContainer(for: TodoItem.self)
     }
 }
